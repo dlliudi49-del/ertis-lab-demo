@@ -493,7 +493,10 @@ const RU_LB={
   'robot-001 · 校内试验田 · 平台已连接':'robot-001 · опытное поле · платформа подключена','录制中':'Запись',
   '传感器':'Датчики','3 / 3 运行':'3 из 3','线速度':'Скорость','本轮里程':'Пройдено','巡检进度':'Ход обхода','试验田 · 机器人位置':'Опытное поле · положение робота',
   '状态推送':'Состояние','底盘':'Шасси','连续运动 · 中速档':'движение · средняя','Mid-360 雷达':'Лидар Mid-360','运行':'работает','相机 1 / 相机 2':'Камера 1 / Камера 2','采集中':'съёмка',
-  '温湿度':'Темп. и влажность','上报中':'передача','巡检方向':'Направление','返程':'обратно','去程':'вперёд'
+  '温湿度':'Темп. и влажность','上报中':'передача','巡检方向':'Направление','返程':'обратно','去程':'вперёд',
+  /* Mavic 3M survey screen */
+  '航测 · 正射影像':'Аэросъёмка · ортофотоплан','拼接完成':'Сшивка готова','192 组影像':'192 снимка','GSD 2.7 cm/px':'GSD 2.7 см/пикс','航高 100 m':'Высота 100 м','15.8 公顷':'15.8 га',
+  '100 m':'100 м','RGB 正射':'RGB орто','NDVI 长势图':'NDVI · вегетация','低':'мин','高':'макс'
 };
 /* text fragments that come from the page templates (replaced in rendered HTML, longest first) */
 const RU_UI={
@@ -1342,7 +1345,7 @@ function scDrone(){
   const m=mk3(590,1055),{box,cyl,halo,pin,lab,chair,table,laptop,quad,glassCab,screen,wall}=m;
   wall('N');wall('W');wall('S',[[262,352,'door']]);wall('E',[[200,470,'win'],[560,830,'win']]);box(null,260,965,5,90,0,2,K3.door,{ns:1});
   // teaching
-  screen('teach',365,555);halo('teach',370,50,180,75,'blue');table('teach',370,50,180,75,.78,K3.white);quad('teach',430,88,.79,16,K3.red);box('teach',490,70,34,24,.78,.02,'#8D9399',{ns:1});
+  box('teach',365,1,190,7,.95,1.12,'#1E2224');box('teach',369,8,182,1,1.0,1.02,'#FFFFFF',{ns:1,tex:1});m.aerial=1;m.scr={x:4.6,y:1.51,z:.09,w:1.82,h:1.02};halo('teach',370,50,180,75,'blue');table('teach',370,50,180,75,.78,K3.white);quad('teach',430,88,.79,16,K3.red);box('teach',490,70,34,24,.78,.02,'#8D9399',{ns:1});
   cyl('teach',566,96,2,0,1.5,'#555555',{dev:15});cyl('teach',566,96,14,0,.03,'#555555',{dev:15,ns:1});box('teach',559,90,14,12,1.5,.1,'#222222',{dev:15});
   pin(14,460,6,2.28,'teach');pin(15,566,96,1.78,'teach');lab('teach','示范台',460,130,.3);
   // charging point
@@ -1517,8 +1520,87 @@ const V3=(()=>{
     [['底盘','连续运动 · 中速档'],['Mid-360 雷达','运行'],['相机 1 / 相机 2','采集中'],['温湿度','上报中'],['采集作业','录制中'],['巡检方向',R.back?'返程':'去程']].forEach((q,i)=>{const y=258+i*39;c.fillStyle='#F3F6FB';rr(c,620,y,W-648,32,7);c.fill();c.fillStyle='#334155';c.font='13px '+F;c.textAlign='left';c.fillText(q[0],632,y+16);c.fillStyle='#16A34A';c.textAlign='right';c.fillText(q[1],W-40,y+16);c.textAlign='left'});
     delete c.fillText;
   }
+  // DJI Mavic 3M survey result: nadir orthomosaic of the test fields with the flown lines, NDVI layer as an inset
+  function drawM3M(c){
+    const W=912,H=512,F='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',rg=(a,al)=>'rgba('+a[0]+','+a[1]+','+a[2]+','+(al==null?1:al)+')';
+    const NS=[[0,[165,0,38]],[.25,[244,109,67]],[.45,[254,224,139]],[.6,[217,239,139]],[.75,[102,189,99]],[1,[0,104,55]]];
+    const nc=v=>{v=Math.max(0,Math.min(1,v));let i=1;while(i<NS.length-1&&v>NS[i][0])i++;const a=NS[i-1],b=NS[i],k=(v-a[0])/(b[0]-a[0]);return a[1].map((q,j)=>Math.round(q+(b[1][j]-q)*k))};
+    // crop kinds: [RGB colour, vigour 0..1]
+    const KIND=[[[185,165,90],.42],[[79,122,54],.8],[[127,162,74],.64],[[63,107,52],.9],[[122,98,72],.12],[[201,183,126],.24]];
+    const XS=[-140,62,262,480,650,838,1060],YS=[-170,34,196,352,506,690],RV=[[85,-190,-15,60,115,250,35,420],[35,420,-5,505,85,600,75,700]];
+    const bz=(t,p)=>{const u=1-t;return [u*u*u*p[0]+3*u*u*t*p[2]+3*u*t*t*p[4]+t*t*t*p[6],u*u*u*p[1]+3*u*u*t*p[3]+3*u*t*t*p[5]+t*t*t*p[7]]};
+    const tilt=()=>{c.translate(W/2,H/2);c.rotate(-.12);c.translate(-W/2,-H/2)};
+    // the same seeded landscape is drawn twice: nd=false as the RGB orthomosaic, nd=true as the NDVI layer
+    const scene=nd=>{
+      let s=20261;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+      const tree=(x,y,r)=>{if(nd){c.fillStyle=rg(nc(.93));c.beginPath();c.arc(x,y,r,0,7);c.fill();return}
+        c.fillStyle='rgba(20,30,15,.32)';c.beginPath();c.arc(x+2.5,y+2.5,r,0,7);c.fill();c.fillStyle='#2E4F2B';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle='#41703A';c.beginPath();c.arc(x-r*.25,y-r*.25,r*.55,0,7);c.fill()};
+      const parcel=(x,y,w,h)=>{const k=KIND[rnd()*KIND.length|0],v=k[1]+(rnd()-.5)*.1,hz=rnd()<.5,st=4+(rnd()*3|0),nb=2+(rnd()*3|0),crop=k[1]>.3;
+        c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle=rg(nd?nc(v):k[0]);c.fillRect(x,y,w,h);
+        for(let b=0;b<nb;b++){const bx=x+rnd()*w,by=y+rnd()*h,br=20+rnd()*48,dn=rnd()<.7,dv=(dn?-1:1)*(.14+rnd()*.24),sq=.5+rnd()*.7,cc=nd?nc(v+dv):crop?(dn?[166,146,96]:[52,98,46]):(dn?[96,76,56]:[128,142,84]);
+          const g=c.createRadialGradient(0,0,0,0,0,br);g.addColorStop(0,rg(cc,nd?.85:.55));g.addColorStop(.6,rg(cc,nd?.5:.3));g.addColorStop(1,rg(cc,0));
+          c.save();c.translate(bx,by);c.scale(1,sq);c.fillStyle=g;c.fillRect(-br,-br,br*2,br*2);c.restore()}
+        if(!nd){c.lineWidth=1;const n=(hz?h:w)/st;for(let q=0;q<n;q++){c.strokeStyle=q%9===4?'rgba(45,35,15,.2)':q%2?'rgba(0,0,0,.085)':'rgba(255,255,255,.06)';const p=q*st+.5;c.beginPath();if(hz){c.moveTo(x,y+p);c.lineTo(x+w,y+p)}else{c.moveTo(x+p,y);c.lineTo(x+p,y+h)}c.stroke()}
+          c.strokeStyle='rgba(0,0,0,.1)';c.lineWidth=10;c.strokeRect(x,y,w,h)}
+        c.restore()};
+      c.save();tilt();c.lineCap='butt';c.fillStyle=nd?rg(nc(.15)):'#9C8F6C';c.fillRect(-160,-190,1240,900);
+      // field tracks
+      c.strokeStyle=nd?rg(nc(.1)):'#CDBE96';XS.slice(1,-1).forEach(x=>{c.lineWidth=4;c.beginPath();c.moveTo(x,-190);c.lineTo(x,700);c.stroke()});
+      YS.slice(1,-1).forEach((y,j)=>{c.lineWidth=j===2?6:4;c.beginPath();c.moveTo(-160,y);c.lineTo(1080,y);c.stroke()});
+      // parcels, one of them under a centre pivot
+      for(let i=0;i<XS.length-1;i++)for(let j=0;j<YS.length-1;j++){const x=XS[i]+4,y=YS[j]+4,w=XS[i+1]-XS[i]-8,h=YS[j+1]-YS[j]-8,sp=rnd(),k=.4+rnd()*.2;
+        if(i===3&&j===1){const cx=x+w/2,cy=y+h/2,r=Math.min(w,h)/2-3;c.fillStyle=nd?rg(nc(.2)):'#A39068';c.fillRect(x,y,w,h);
+          c.beginPath();c.arc(cx,cy,r,0,7);c.fillStyle=nd?rg(nc(.9)):'#3F7F3C';c.fill();c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,-1.1,.35);c.closePath();c.fillStyle=nd?rg(nc(.63)):'#7DA850';c.fill();
+          if(!nd){c.lineWidth=1;c.strokeStyle='rgba(0,0,0,.1)';for(let q=6;q<r;q+=6){c.beginPath();c.arc(cx,cy,q,0,7);c.stroke()}
+            c.strokeStyle='rgba(240,240,230,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(.35)*r,cy+Math.sin(.35)*r);c.stroke();c.fillStyle='#F0F0E6';c.beginPath();c.arc(cx,cy,2.5,0,7);c.fill()}}
+        else if(sp<.2){parcel(x,y,w*k-3,h);parcel(x+w*k+3,y,w-w*k-3,h)}else if(sp<.4){parcel(x,y,w,h*k-3);parcel(x,y+h*k+3,w,h-h*k-3)}else parcel(x,y,w,h)}
+      // river with a wooded bank
+      const rv=new Path2D();rv.moveTo(RV[0][0],RV[0][1]);RV.forEach(p=>rv.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]));
+      c.lineCap='round';c.strokeStyle=nd?rg(nc(.72)):'#5B6E3E';c.lineWidth=80;c.stroke(rv);c.strokeStyle=nd?'#3A4552':'#2C5360';c.lineWidth=30;c.stroke(rv);if(!nd){c.strokeStyle='rgba(120,170,180,.35)';c.lineWidth=8;c.stroke(rv)}c.lineCap='butt';
+      for(let q=0;q<90;q++){const p=bz(rnd(),RV[rnd()<.6?0:1]),sd=rnd()<.5?-1:1;tree(p[0]+sd*(19+rnd()*17),p[1]+(rnd()-.5)*10,3+rnd()*3.5)}
+      // shelter belts
+      for(let y=42;y<348;y+=8+rnd()*3)tree(269+(rnd()-.5)*3,y,3.5+rnd()*2.5);for(let x=272;x<834;x+=8+rnd()*3)tree(x,359+(rnd()-.5)*3,3.5+rnd()*2.5);
+      // farmstead
+      c.fillStyle=nd?rg(nc(.14)):'#B3A482';c.fillRect(108,38,112,92);
+      [[116,50,42,16,'#B5473A'],[168,48,22,32,'#D5D8DA'],[118,76,26,14,'#70808E'],[156,96,48,18,'#C9CDD0'],[122,104,15,15,'#B5473A']].forEach(b=>{
+        if(nd){c.fillStyle=rg(nc(.04));c.fillRect(b[0],b[1],b[2],b[3]);return}
+        c.fillStyle='rgba(0,0,0,.35)';c.fillRect(b[0]+3,b[1]+3,b[2],b[3]);c.fillStyle=b[4];c.fillRect(b[0],b[1],b[2],b[3]);c.fillStyle='rgba(255,255,255,.28)';if(b[2]>b[3])c.fillRect(b[0],b[1]+b[3]/2-.75,b[2],1.5);else c.fillRect(b[0]+b[2]/2-.75,b[1],1.5,b[3])});
+      tree(208,58,5);tree(211,73,4.5);tree(114,122,5);c.restore();
+    };
+    c.setTransform(1024/W,0,0,1,0,0);c.textBaseline='middle';c.textAlign='left';c.setLineDash([]);c.lineJoin='round';
+    scene(false);
+    // sensor grain
+    {const im=c.getImageData(0,0,1024,512),d=im.data;let s=977;for(let i=0;i<d.length;i+=4){s=Math.imul(s,1664525)+1013904223|0;const n=((s>>>24)-127.5)*.085;d[i]+=n;d[i+1]+=n;d[i+2]+=n}c.putImageData(im,0,0)}
+    // survey area and flown lines: 100 m AGL, 8 lines × 24 exposures, 120 px = 100 m
+    const x0=232,x1=800,y0=62,y1=462,ly=i=>y0+25+i*50;
+    c.save();tilt();c.fillStyle='rgba(255,255,255,.05)';c.fillRect(x0,y0,x1-x0,y1-y0);c.strokeStyle='rgba(255,255,255,.92)';c.lineWidth=2;c.setLineDash([9,6]);c.strokeRect(x0,y0,x1-x0,y1-y0);c.setLineDash([]);
+    c.strokeStyle='rgba(70,200,255,.92)';c.lineWidth=1.8;c.beginPath();c.moveTo(212,300);range(8).forEach(i=>{c.lineTo(i%2?x1-10:x0+10,ly(i));c.lineTo(i%2?x0+10:x1-10,ly(i))});c.lineTo(212,300);c.stroke();
+    c.fillStyle='rgba(255,255,255,.95)';range(8).forEach(i=>range(24).forEach(j=>{c.beginPath();c.arc(x0+10+j*(x1-x0-20)/23,ly(i),1.7,0,7);c.fill()}));
+    [[x0+10,ly(0),'#2BD46B'],[x0+10,ly(7),'#FF6B3D']].forEach(q=>{c.fillStyle=q[2];c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],5,0,7);c.fill();c.stroke()});
+    c.fillStyle='#fff';c.strokeStyle='#1E88E5';c.lineWidth=2.5;c.beginPath();c.arc(212,300,9,0,7);c.fill();c.stroke();c.fillStyle='#1E88E5';c.font='700 11px '+F;c.textAlign='center';c.fillText('H',212,300.5);c.restore();
+    // top bar: status chips are laid out from the right, the subtitle takes what is left
+    c.fillStyle='rgba(14,22,30,.86)';c.fillRect(0,0,W,44);c.fillStyle='#2F7BEA';rr(c,14,10,24,24,6);c.fill();
+    c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(21,17);c.lineTo(31,27);c.moveTo(31,17);c.lineTo(21,27);c.stroke();c.fillStyle='#fff';[[21,17],[31,17],[21,27],[31,27]].forEach(q=>{c.beginPath();c.arc(q[0],q[1],2.6,0,7);c.fill()});
+    c.font='600 16px '+F;c.fillText('DJI Mavic 3M',48,22.5);const tw=c.measureText('DJI Mavic 3M').width;
+    let px=W-16;c.font='12px '+F;[['拼接完成',1],['192 组影像'],['GSD 2.7 cm/px'],['航高 100 m'],['15.8 公顷']].forEach(q=>{const s=tr(q[0]),w=c.measureText(s).width+(q[1]?32:20);px-=w;c.fillStyle=q[1]?'rgba(43,212,107,.22)':'rgba(255,255,255,.12)';rr(c,px,10,w,24,12);c.fill();
+      if(q[1]){c.fillStyle='#2BD46B';c.beginPath();c.arc(px+13,22,4,0,7);c.fill()}c.fillStyle=q[1]?'#7CF0A8':'#E6EDF3';c.fillText(s,px+(q[1]?22:10),22.5);px-=8});
+    c.fillStyle='#AEBBC8';c.font='13px '+F;c.fillText(tr('航测 · 正射影像'),60+tw,23,Math.max(40,px-68-tw));
+    // north arrow, scale bar, layer switch
+    c.fillStyle='rgba(14,22,30,.72)';c.beginPath();c.arc(36,78,17,0,7);c.fill();c.save();c.translate(36,78);c.rotate(-.12);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-12);c.lineTo(5,1);c.lineTo(0,-2);c.lineTo(-5,1);c.closePath();c.fill();c.font='700 9px '+F;c.textAlign='center';c.fillText('N',0,8.5);c.restore();
+    c.fillStyle='rgba(14,22,30,.72)';rr(c,14,428,140,30,8);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(24,444);c.lineTo(24,451);c.lineTo(144,451);c.lineTo(144,444);c.stroke();c.fillStyle='#fff';c.font='11px '+F;c.textAlign='center';c.fillText(tr('100 m'),84,440);c.textAlign='left';
+    c.font='12px '+F;const tabs=['RGB 正射','NDVI','NDRE','GNDVI'].map(s=>[tr(s),c.measureText(tr(s)).width+20]);c.fillStyle='rgba(14,22,30,.8)';rr(c,14,466,tabs.reduce((a,q)=>a+q[1]+4,4),32,10);c.fill();
+    let tx=18;tabs.forEach((q,i)=>{if(!i){c.fillStyle='#fff';rr(c,tx,470,q[1],24,7);c.fill()}c.fillStyle=i?'#C5D0DB':'#0F1A24';c.fillText(q[0],tx+10,482.5);tx+=q[1]+4});
+    // NDVI inset
+    const iw=270,ih=152,ix=W-iw-16,iy=H-ih-16;
+    c.save();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=14;c.fillStyle='#fff';rr(c,ix-3,iy-3,iw+6,ih+6,9);c.fill();c.restore();
+    c.save();rr(c,ix,iy,iw,ih,7);c.clip();c.translate(ix,iy);c.scale(iw/W,ih/H);scene(true);c.restore();
+    const nt=tr('NDVI 长势图');c.font='600 12px '+F;c.fillStyle='rgba(14,22,30,.82)';rr(c,ix+8,iy+8,c.measureText(nt).width+20,22,11);c.fill();c.fillStyle='#fff';c.fillText(nt,ix+18,iy+19.5);
+    c.font='11px '+F;const lo=tr('低'),hi=tr('高'),wl=c.measureText(lo).width,bx=ix+22+wl;c.fillStyle='rgba(14,22,30,.82)';rr(c,ix+8,iy+ih-28,wl+c.measureText(hi).width+128,20,10);c.fill();c.fillStyle='#fff';c.fillText(lo,ix+16,iy+ih-17.5);c.fillText(hi,bx+98,iy+ih-17.5);
+    const lg=c.createLinearGradient(bx,0,bx+92,0);NS.forEach(q=>lg.addColorStop(q[0],rg(q[1])));c.fillStyle=lg;rr(c,bx,iy+ih-22,92,8,4);c.fill();
+    c.lineCap='butt';c.lineJoin='miter';
+  }
   function upStatus(){
-    drawStatus(stCv.getContext('2d'));gl.bindTexture(gl.TEXTURE_2D,stTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,stCv);gl.generateMipmap(gl.TEXTURE_2D);
+    (sc.robot?drawStatus:drawM3M)(stCv.getContext('2d'));gl.bindTexture(gl.TEXTURE_2D,stTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,stCv);gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   }
   function grpOn(g){return !g||(g==='sbOpen'?!fl.sbRolled:g==='sbRolled'?!!fl.sbRolled:g==='kits'?!!fl.kits:true)}
@@ -1564,6 +1646,7 @@ const V3=(()=>{
       dyn.push({t:0,p:[x,.02,z],s:[w,.09,l],c:C(.17,.18,.19)},{t:0,p:[x,.11,z],s:[w*.96,.13,l*.96],c:C(.95,.95,.94)},{t:0,p:[x,.24,z],s:[ns?.2:.24,.28,ns?.24:.2],c:C(.96,.96,.95)},
         {t:0,p:[x,.52,z],s:[.05,.62,.05],c:C(.88,.89,.9)},{t:0,p:[x,.8,z],s:[.11,.12,.11],c:C(.95,.95,.94)},{t:0,p:[x,.835,z],s:[.115,.045,.115],c:C(.18,.56,.84),em:.6*(1-g),ns:1},{t:1,p:[x,1.14,z],s:[.09,.06,.09],c:C(.17,.18,.19)});
       if(t-stAt>450||t<stAt){stAt=t;upStatus()}}
+    else if(sc.aerial&&stAt<0){stAt=t;upStatus()}
     // people
     ppl.forEach(p=>{if(!p.vis)return;if(p.t0){const k=Math.max(0,Math.min(1,(t-p.t0)/900)),e=ease(k);p.x=p.sx+(p.tx-p.sx)*e;p.z=p.sz+(p.tz-p.sz)*e;if(k<1)busy=true;else p.t0=0}
       dyn.push({t:1,p:[p.x,.04,p.z],s:[.3,1.02,.3],c:[p.c[0],p.c[1],p.c[2],1]},{t:1,p:[p.x,1.08,p.z],s:[.22,.2,.22],c:[p.c[0]*.82,p.c[1]*.82,p.c[2]*.82,1]})});
@@ -1845,7 +1928,7 @@ function applyView(){
   const pb=$('#planbox'); if(!pb) return; const is3=state.view==='3d'&&has3d;
   pb.classList.toggle('is3d',is3); pb.classList.toggle('no3d',!has3d);
   $$('[data-act="view"]').forEach(b=>b.classList.toggle('on',b.dataset.k===(is3?'3d':'2d')));
-  $('#vbscr').hidden=state.lab!=='agri';
+  {const b=$('#vbscr');b.hidden=state.lab!=='agri'&&state.lab!=='drone';if(state.lab==='drone')b.title=LANG==='ru'?'Навести камеру на панель: ортофотоплан со съёмки DJI Mavic 3M':'把镜头转到交互屏，看 DJI Mavic 3M 航测的俯瞰图'}
   if(is3){V3.syncBar();V3.kick()}
 }
 function buildPlan(L){
