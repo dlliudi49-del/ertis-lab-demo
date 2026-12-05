@@ -496,7 +496,13 @@ const RU_LB={
   '温湿度':'Темп. и влажность','上报中':'передача','巡检方向':'Направление','返程':'обратно','去程':'вперёд',
   /* Mavic 3M survey screen */
   '航测 · 正射影像':'Аэросъёмка · ортофотоплан','拼接完成':'Сшивка готова','192 组影像':'192 снимка','GSD 2.7 cm/px':'GSD 2.7 см/пикс','航高 100 m':'Высота 100 м','15.8 公顷':'15.8 га',
-  '100 m':'100 м','RGB 正射':'RGB орто','NDVI 长势图':'NDVI · вегетация','低':'мин','高':'макс'
+  '100 m':'100 м','RGB 正射':'RGB орто','NDVI 长势图':'NDVI · вегетация','低':'мин','高':'макс',
+  /* AROS car telemetry screen */
+  'AROS 小车 · 运行参数':'Робот AROS · телеметрия','自动导航中':'Автонавигация','待机':'Ожидание','ROS 2 已连接':'ROS 2 подключён',
+  '角速度':'Угл. скорость','航向':'Курс','电池':'Батарея','m/s':'м/с','rad/s':'рад/с','12.1 V':'12.1 В','m':'м','北':'север','东':'восток','南':'юг','西':'запад',
+  '沙盘地图 · 小车位置':'Полигон · положение робота','第 {n} 圈':'Круг {n}','沙盘已收纳 · 小车待机':'Полигон свёрнут · робот ожидает',
+  '传感器与执行器':'Датчики и приводы','底盘模式':'Тип шасси','差速驱动':'дифференциал','激光雷达':'Лидар','10 Hz · 运行':'10 Гц · работает','深度相机':'Камера глубины','30 fps · 采集中':'30 к/с · съёмка',
+  '机械臂':'Манипулятор','待命':'готов','视觉识别':'Распознавание','车道线 · 0.97':'разметка · 0.97','休眠':'сон','收起':'сложен','线速度 · 最近 20 s':'Скорость · последние 20 с'
 };
 /* text fragments that come from the page templates (replaced in rendered HTML, longest first) */
 const RU_UI={
@@ -1389,16 +1395,16 @@ function scPc(){
   // locker, screen, rack
   box('locker',14,5,106,40,0,1.8,K3.sage);range(4).forEach(i=>range(4).forEach(j=>box('locker',17+i*26,45,23,1,.06+j*.43,.4,'#B7C4A9',{ns:1})));
   pin(9,45,25,2.02,'locker');pin(10,90,25,2.02,'locker');lab('locker','储物柜',67,60,.25);
-  screen('screen',205,395);pin(1,300,6,2.28,'screen');
+  box('screen',205,1,190,7,.95,1.12,'#1E2224');box('screen',209,8,182,1,1.0,1.02,'#FFFFFF',{ns:1,tex:1});m.scr={x:3.0,y:1.51,z:.09,w:1.82,h:1.02};pin(1,300,6,2.28,'screen');
   box('rack',540,2,50,36,1.45,.62,'#2A2E31');box('rack',544,38,42,1,1.5,.52,'#4A5257',{ns:1});pin(4,552,22,2.28,'rack');pin(5,580,22,2.28,'rack');pin(7,566,40,1.28,'rack');
   // sandbox (open / rolled)
   const so={grp:'sbOpen',ns:1};
   box('sandbox',150,62,240,200,0,.012,'#E9E2C4',so);[[170,82,200,22],[170,220,200,22],[170,82,22,160],[348,82,22,160],[260,82,22,160]].forEach(q=>box('sandbox',q[0],q[1],q[2],q[3],.012,.004,'#5A5F5C',so));
   [[200,112,K3.red],[340,212,'#2E9E69'],[250,212,K3.amber]].forEach(q=>{box('sandbox',q[0],q[1],3,3,.016,.24,'#333333',so);box('sandbox',q[0]-2,q[1]-2,7,7,.256,.08,q[2],Object.assign({em:.6},so))});
-  box('sandbox',254,190,40,28,.05,.1,'#2B2F31',{grp:'sbOpen',dev:14});[[256,188],[284,188],[256,216],[284,216]].forEach(q=>box('sandbox',q[0],q[1],9,4,.0,.08,'#111111',{grp:'sbOpen',dev:14,ns:1}));
-  cyl('sandbox',264,204,5,.15,.05,'#111111',{grp:'sbOpen',dev:14,ns:1});box('sandbox',283,202,4,4,.15,.2,'#D9642B',{grp:'sbOpen',dev:14,ns:1});box('sandbox',283,202,14,4,.33,.03,'#D9642B',{grp:'sbOpen',dev:14,ns:1});
+  // AROS car: drives the road loop of the sand table, its telemetry is mirrored on the screen (drawn per frame, the hidden proxy is for picking)
+  m.car={path:[[181,93],[359,93],[359,231],[181,231],[181,93]].map(q=>[q[0]/100,q[1]/100]),proxy:box('sandbox',161,79,40,28,0,.38,'#FFFFFF',{grp:'sbOpen',dev:14,hid:1,ns:1})};
   box('sandbox',150,62,240,200,.001,.004,[.85,.8,.6,.22],{grp:'sbRolled',ns:1});box('aiot',544,196,14,108,.24,.14,'#E9E2C4',{grp:'sbRolled'});box('aiot',566,232,28,40,.24,.1,'#2B2F31',{grp:'sbRolled'});
-  pin(14,274,204,.6,'sandbox','sbOpen');lab('sandbox','AROS 小车沙盘',270,275,.15,'sbOpen');lab('sandbox','讲台区（沙盘卷起收纳）',270,160,.15,'sbRolled');
+  pin(14,181,93,.6,'sandbox','sbOpen');m.car.pin=m.pins[m.pins.length-1];lab('sandbox','AROS 小车沙盘',270,275,.15,'sbOpen');lab('sandbox','讲台区（沙盘卷起收纳）',270,160,.15,'sbRolled');
   // teacher desk + workstation
   halo('tdesk',428,92,160,80,'blue');table('tdesk',428,92,160,80,.75,K3.wood);monitor('tdesk',478,160,.75,'N',{dev:3});monitor('tdesk',538,160,.75,'N',{dev:3});box('tdesk',572,100,16,44,.0,.45,'#1E2224',{dev:3});box('tdesk',486,118,44,14,.75,.015,'#2B2F31',{ns:1});
   chair('tdesk',508,62,'N','#3A3F3C');pin(3,580,122,.72,'tdesk');pin(13,508,160,1.38,'tdesk');lab('tdesk','教师桌 · AIoT 工作站',470,182,.2);
@@ -1413,7 +1419,7 @@ function scPc(){
   pin(2,125,337,1.25,'desks');lab('desks','学生区 · 15 座',212,1010,.2);
   // AP on ceiling
   box('ap',356,513,64,64,2.5,.02,[.95,.95,.93,.55],{ns:1});cyl('ap',388,545,13,2.44,.06,'#F7F7F5',{dev:6,ns:1});pin(6,388,545,2.72,'ap');
-  flows.push([[3.88,2.4,5.45],[5.8,.5,1.22]],[[5.08,1.0,1.6],[3.0,1.5,.1]],[[5.08,1.0,1.6],[2.74,.2,2.04]]);
+  flows.push([[3.88,2.4,5.45],[5.8,.5,1.22]],[[5.08,1.0,1.6],[3.0,1.5,.1]],[[5.08,1.0,1.6],[2.74,.2,2.04]]);m.car.flow=flows[flows.length-1];
   m.bb=[-.2,-.2,6.2,11.0,2.6];return m;
 }
 const SC3={agri:scAgri,drone:scDrone,pc:scPc};
@@ -1520,6 +1526,42 @@ const V3=(()=>{
     [['底盘','连续运动 · 中速档'],['Mid-360 雷达','运行'],['相机 1 / 相机 2','采集中'],['温湿度','上报中'],['采集作业','录制中'],['巡检方向',R.back?'返程':'去程']].forEach((q,i)=>{const y=258+i*39;c.fillStyle='#F3F6FB';rr(c,620,y,W-648,32,7);c.fill();c.fillStyle='#334155';c.font='13px '+F;c.textAlign='left';c.fillText(q[0],632,y+16);c.fillStyle='#16A34A';c.textAlign='right';c.fillText(q[1],W-40,y+16);c.textAlign='left'});
     delete c.fillText;
   }
+  // AROS car telemetry board: the values follow the car driving the sand-table loop; idle while the mat is rolled up
+  function drawCar(c){
+    const C=sc.car,on=C.run,W=912,H=512,F='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',ft=(s,x,y,mw)=>c.fillText(tr(s),x,y,mw);
+    const v=on?(C.turn?.18:.3+.012*Math.sin(C.t*.004)):0,w0=on?(C.turn?-.9:.02*Math.sin(C.t*.0031)):0,w=Math.abs(w0)<.005?0:w0;C.hist.push(v);if(C.hist.length>44)C.hist.shift();
+    c.setTransform(1024/W,0,0,1,0,0);c.textBaseline='middle';c.textAlign='left';c.setLineDash([]);c.lineCap='butt';c.lineJoin='round';
+    c.fillStyle='#0E1622';c.fillRect(0,0,W,H);
+    // top bar
+    c.fillStyle='#152133';c.fillRect(0,0,W,46);c.fillStyle='#2F7BEA';rr(c,14,11,24,24,6);c.fill();c.fillStyle='#fff';rr(c,19,18,14,8,2);c.fill();c.fillRect(20,27,4,3);c.fillRect(28,27,4,3);
+    c.font='600 17px '+F;ft('AROS 小车 · 运行参数',48,23.5);
+    let px=W-16;c.font='12px '+F;[[on?'自动导航中':'待机',on],['ROS 2 已连接',1]].forEach(q=>{const s=tr(q[0]),pw=c.measureText(s).width+32;px-=pw;c.fillStyle=q[1]?'rgba(43,212,107,.2)':'rgba(255,255,255,.12)';rr(c,px,11,pw,24,12);c.fill();
+      c.fillStyle=q[1]?'#2BD46B':'#8FA3BF';c.beginPath();c.arc(px+13,23,4,0,7);c.fill();c.fillStyle=q[1]?'#7CF0A8':'#C9D6E8';c.fillText(s,px+22,23.5);px-=8});
+    // key figures
+    const cw=(W-68)/4;[['线速度',v.toFixed(2),'m/s'],['角速度',w.toFixed(2),'rad/s'],['航向',on?C.hd+'°':'—',on?['北','东','南','西'][C.hd/90]:''],['电池','86%','12.1 V']].forEach((q,i)=>{const x=16+i*(cw+12);
+      c.fillStyle='#17253A';rr(c,x,58,cw,84,10);c.fill();c.fillStyle='#8FA3BF';c.font='12px '+F;ft(q[0],x+14,78);c.fillStyle='#fff';c.font='600 28px '+F;c.fillText(q[1],x+14,113);
+      const vw=c.measureText(q[1]).width;c.fillStyle='#8FA3BF';c.font='13px '+F;ft(q[2],x+22+vw,117)});
+    // sand-table map, north (the screen wall) up
+    c.fillStyle='#17253A';rr(c,16,154,452,342,10);c.fill();c.fillStyle='#E6EDF7';c.font='600 14px '+F;ft('沙盘地图 · 小车位置',32,175);
+    if(on){c.fillStyle='#8FA3BF';c.font='12px '+F;c.textAlign='right';c.fillText(tr('第 {n} 圈').replace('{n}',C.lap)+'  ·  x '+(C.x-1.5).toFixed(2)+'  y '+(C.z-.62).toFixed(2)+' '+tr('m'),452,175.5);c.textAlign='left'}
+    const k=1.45,mx=68,my=194,X=u=>mx+(u-150)*k,Y=q=>my+(q-62)*k;
+    c.fillStyle='#E9E2C4';rr(c,mx,my,240*k,200*k,6);c.fill();c.fillStyle='#5A5F5C';[[170,82,200,22],[170,220,200,22],[170,82,22,160],[348,82,22,160],[260,82,22,160]].forEach(q=>c.fillRect(X(q[0]),Y(q[1]),q[2]*k,q[3]*k));
+    c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.5;c.setLineDash([6,6]);c.strokeRect(X(181),Y(93),178*k,138*k);c.beginPath();c.moveTo(X(271),Y(93));c.lineTo(X(271),Y(231));c.stroke();c.setLineDash([]);
+    [[201.5,113.5,'#C5432E'],[341.5,213.5,'#2E9E69'],[251.5,213.5,'#E3B03A']].forEach(q=>{c.fillStyle='#22282C';c.beginPath();c.arc(X(q[0]),Y(q[1]),7,0,7);c.fill();c.fillStyle=q[2];c.beginPath();c.arc(X(q[0]),Y(q[1]),4.5,0,7);c.fill()});
+    if(on){const cx=X(C.x*100),cy=Y(C.z*100),an=Math.atan2(C.dz,C.dx);c.strokeStyle='#4DA3FF';c.lineWidth=2.5;c.strokeRect(X(181),Y(93),178*k,138*k);
+      c.fillStyle='rgba(77,163,255,.26)';c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,62,an-.62,an+.62);c.closePath();c.fill();
+      c.save();c.translate(cx,cy);c.rotate(an);c.fillStyle='#0E1622';c.strokeStyle='#fff';c.lineWidth=2;rr(c,-20*k,-14*k,40*k,28*k,5);c.fill();c.stroke();c.fillStyle='#D9642B';c.fillRect(9*k,-2*k,14*k,4*k);c.fillStyle='#4DA3FF';c.beginPath();c.arc(-10*k,0,5,0,7);c.fill();c.restore()}
+    else{c.fillStyle='rgba(14,22,34,.74)';rr(c,mx,my,240*k,200*k,6);c.fill();c.fillStyle='#C9D6E8';c.font='600 16px '+F;c.textAlign='center';ft('沙盘已收纳 · 小车待机',mx+120*k,my+100*k,320);c.textAlign='left'}
+    // sensors and actuators
+    c.fillStyle='#17253A';rr(c,480,154,416,176,10);c.fill();c.fillStyle='#E6EDF7';c.font='600 14px '+F;ft('传感器与执行器',496,175);
+    [['底盘模式','差速驱动','差速驱动'],['激光雷达','10 Hz · 运行','休眠'],['深度相机','30 fps · 采集中','休眠'],['机械臂','待命','收起'],['视觉识别','车道线 · 0.97','—']].forEach((q,i)=>{const y=192+i*26;c.fillStyle='#1C2C44';rr(c,492,y,392,22,6);c.fill();
+      c.font='12.5px '+F;c.fillStyle='#C9D6E8';ft(q[0],502,y+11.5);c.fillStyle=on?'#4ADE80':'#8FA3BF';c.textAlign='right';ft(q[on?1:2],874,y+11.5);c.textAlign='left'});
+    // speed trace
+    c.fillStyle='#17253A';rr(c,480,342,416,154,10);c.fill();c.fillStyle='#E6EDF7';c.font='600 14px '+F;ft('线速度 · 最近 20 s',496,363);c.fillStyle='#4DA3FF';c.textAlign='right';c.fillText(v.toFixed(2)+' '+tr('m/s'),880,363.5);
+    const gx=526,gw=354,gy=484,gh=92,VY=q=>gy-q/.4*gh;c.font='10px '+F;[0,.2,.4].forEach(q=>{c.strokeStyle='rgba(255,255,255,.1)';c.lineWidth=1;c.beginPath();c.moveTo(gx,VY(q));c.lineTo(gx+gw,VY(q));c.stroke();c.fillStyle='#8FA3BF';c.fillText(q.toFixed(1),gx-8,VY(q))});c.textAlign='left';
+    const hs=C.hist,hx=j=>gx+gw-(hs.length-1-j)*gw/43;c.beginPath();hs.forEach((q,j)=>j?c.lineTo(hx(j),VY(q)):c.moveTo(hx(j),VY(q)));c.strokeStyle='#4DA3FF';c.lineWidth=2;c.stroke();
+    c.lineTo(gx+gw,gy);c.lineTo(hx(0),gy);c.closePath();const gr=c.createLinearGradient(0,gy-gh,0,gy);gr.addColorStop(0,'rgba(77,163,255,.32)');gr.addColorStop(1,'rgba(77,163,255,0)');c.fillStyle=gr;c.fill();
+  }
   // DJI Mavic 3M survey result: nadir orthomosaic of the test fields with the flown lines, NDVI layer as an inset
   function drawM3M(c){
     const W=912,H=512,F='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',rg=(a,al)=>'rgba('+a[0]+','+a[1]+','+a[2]+','+(al==null?1:al)+')';
@@ -1600,7 +1642,7 @@ const V3=(()=>{
     c.lineCap='butt';c.lineJoin='miter';
   }
   function upStatus(){
-    (sc.robot?drawStatus:drawM3M)(stCv.getContext('2d'));gl.bindTexture(gl.TEXTURE_2D,stTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,stCv);gl.generateMipmap(gl.TEXTURE_2D);
+    (sc.robot?drawStatus:sc.car?drawCar:drawM3M)(stCv.getContext('2d'));gl.bindTexture(gl.TEXTURE_2D,stTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,stCv);gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   }
   function grpOn(g){return !g||(g==='sbOpen'?!fl.sbRolled:g==='sbRolled'?!!fl.sbRolled:g==='kits'?!!fl.kits:true)}
@@ -1647,6 +1689,17 @@ const V3=(()=>{
         {t:0,p:[x,.52,z],s:[.05,.62,.05],c:C(.88,.89,.9)},{t:0,p:[x,.8,z],s:[.11,.12,.11],c:C(.95,.95,.94)},{t:0,p:[x,.835,z],s:[.115,.045,.115],c:C(.18,.56,.84),em:.6*(1-g),ns:1},{t:1,p:[x,1.14,z],s:[.09,.06,.09],c:C(.17,.18,.19)});
       if(t-stAt>450||t<stAt){stAt=t;upStatus()}}
     else if(sc.aerial&&stAt<0){stAt=t;upStatus()}
+    else if(sc.car){const C=sc.car,P=C.path,run=grpOn('sbOpen');if(!C.len){C.seg=[];C.len=0;C.hist=[];for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);C.seg.push(l);C.len+=l}}
+      // 0.3 m/s clockwise round the loop; parked at the start corner while the mat is rolled up
+      const tot=run?t*.0003:0;let s=tot%C.len,i=0;while(i<C.seg.length-1&&s>C.seg[i]){s-=C.seg[i];i++}
+      const a=P[i],b=P[i+1],k=s/C.seg[i],dx=Math.sign(b[0]-a[0]),dz=Math.sign(b[1]-a[1]),x=a[0]+(b[0]-a[0])*k,z=a[1]+(b[1]-a[1])*k;
+      Object.assign(C,{x,z,dx,dz,run,t,lap:Math.floor(tot/C.len)+1,hd:dx>0?90:dx<0?270:dz>0?180:0,turn:Math.min(s,C.seg[i]-s)<.14});
+      C.proxy.p=[x,0,z];C.proxy.s=dx?[.4,.38,.28]:[.28,.38,.4];C.pin.p=[x,.6,z];C.flow[1]=[x,.2,z];
+      if(run){busy=true;const g=C.proxy.g,q=g*.86,al=1-.55*g,K=h=>{const v=hex(h);return [v[0]+(GH[0]-v[0])*q,v[1]+(GH[1]-v[1])*q,v[2]+(GH[2]-v[2])*q,al]};
+        const part=(u,w,y,lu,lw,h,col,o)=>dyn.push(Object.assign({t:0,p:[x+u*dx-w*dz,y,z+u*dz+w*dx],s:dx?[lu,h,lw]:[lw,h,lu],c:K(col)},o));
+        [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]].forEach(v=>part(v[0],v[1],0,.09,.04,.08,'#111111',{ns:1}));part(0,0,.05,.4,.28,.1,'#2B2F31',{em:fset.has('d14')?.25:0});
+        part(-.1,0,.15,.1,.1,.05,'#111111',{t:1,ns:1});part(.11,0,.15,.04,.04,.2,'#D9642B',{ns:1});part(.16,0,.33,.14,.04,.03,'#D9642B',{ns:1})}
+      if(t-stAt>450||t<stAt||C.was!==run){stAt=t;C.was=run;upStatus()}}
     // people
     ppl.forEach(p=>{if(!p.vis)return;if(p.t0){const k=Math.max(0,Math.min(1,(t-p.t0)/900)),e=ease(k);p.x=p.sx+(p.tx-p.sx)*e;p.z=p.sz+(p.tz-p.sz)*e;if(k<1)busy=true;else p.t0=0}
       dyn.push({t:1,p:[p.x,.04,p.z],s:[.3,1.02,.3],c:[p.c[0],p.c[1],p.c[2],1]},{t:1,p:[p.x,1.08,p.z],s:[.22,.2,.22],c:[p.c[0]*.82,p.c[1]*.82,p.c[2]*.82,1]})});
@@ -1928,7 +1981,8 @@ function applyView(){
   const pb=$('#planbox'); if(!pb) return; const is3=state.view==='3d'&&has3d;
   pb.classList.toggle('is3d',is3); pb.classList.toggle('no3d',!has3d);
   $$('[data-act="view"]').forEach(b=>b.classList.toggle('on',b.dataset.k===(is3?'3d':'2d')));
-  {const b=$('#vbscr');b.hidden=state.lab!=='agri'&&state.lab!=='drone';if(state.lab==='drone')b.title=LANG==='ru'?'Навести камеру на панель: ортофотоплан со съёмки DJI Mavic 3M':'把镜头转到交互屏，看 DJI Mavic 3M 航测的俯瞰图'}
+  {const b=$('#vbscr'),ru=LANG==='ru';b.hidden=false;if(state.lab==='drone')b.title=ru?'Навести камеру на панель: ортофотоплан со съёмки DJI Mavic 3M':'把镜头转到交互屏，看 DJI Mavic 3M 航测的俯瞰图';
+    else if(state.lab==='pc')b.title=ru?'Навести камеру на панель: телеметрия робота AROS':'把镜头转到交互屏，看 AROS 小车的运行参数'}
   if(is3){V3.syncBar();V3.kick()}
 }
 function buildPlan(L){
