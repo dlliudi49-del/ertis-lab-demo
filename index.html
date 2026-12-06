@@ -301,13 +301,13 @@ table.t td.q{white-space:nowrap}
 .rgrid figcaption{padding:9px 14px;font-size:13px;color:var(--ink2)}
 
 /* AI-built simulator samples (pc) */
-.simg{display:grid;gap:14px;grid-template-columns:repeat(3,1fr);align-items:start}
-.simg figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0D1B2E;cursor:zoom-in;box-shadow:0 6px 18px rgba(20,40,80,.12);transition:transform .15s,box-shadow .15s}
-.simg figure:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(20,40,80,.2)}
-.simg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
-.simg figcaption{padding:10px 13px 12px;font-size:12.5px;line-height:1.5;color:var(--ink2);background:#fff;border-top:3px solid var(--acc)}
-.simg figcaption b{display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
-@media (max-width:900px){.simg{grid-template-columns:1fr}}
+.aisim{display:grid;gap:14px;grid-template-columns:repeat(3,1fr);align-items:start}
+.aisim figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0D1B2E;cursor:zoom-in;box-shadow:0 6px 18px rgba(20,40,80,.12);transition:transform .15s,box-shadow .15s}
+.aisim figure:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(20,40,80,.2)}
+.aisim img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.aisim figcaption{padding:10px 13px 12px;font-size:12.5px;line-height:1.5;color:var(--ink2);background:#fff;border-top:3px solid var(--acc)}
+.aisim figcaption b{display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
+@media (max-width:900px){.aisim{grid-template-columns:1fr}}
 /* dialog */
 dialog{border:0;border-radius:18px;padding:0;max-width:min(880px,94vw);width:100%;box-shadow:0 30px 80px rgba(20,30,20,.35);color:var(--ink)}
 dialog::backdrop{background:rgba(25,35,28,.5);backdrop-filter:blur(2px)}
@@ -2134,7 +2134,7 @@ V.idea=L=>{
       <dt>主要设备</dt><dd><div class="chips">${c.gear.map(g=>g[1]?`<button class="chip" data-act="dev" data-n="${g[1]}" data-hover="d${g[1]}"><i>${g[1]}</i>${g[0]}</button>`:`<span class="chip">${g[0]}</span>`).join('')}</div></dd>
     </dl></div>${L.sims?`
   <h3>${L.sims.title}</h3><p class="lead">${L.sims.lead}</p>
-  <div class="simg">${L.sims.items.map(x=>`<figure data-act="zoom" data-k="${x[0]}"><img src="${IMG[x[0]]}" alt="${x[1]}" loading="lazy"><figcaption><b>${x[1]}</b>${x[2]}</figcaption></figure>`).join('')}</div>`:''}`;
+  <div class="aisim">${L.sims.items.map(x=>`<figure data-act="zoom" data-k="${x[0]}"><img src="${IMG[x[0]]}" alt="${x[1]}" loading="lazy"><figcaption><b>${x[1]}</b>${x[2]}</figcaption></figure>`).join('')}</div>`:''}`;
 };
 V.layout=L=>{
   const withArea=L.zones.filter(z=>z.area), tot=withArea.reduce((a,z)=>a+z.area,0);
